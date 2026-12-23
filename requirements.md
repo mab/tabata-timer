@@ -11,6 +11,7 @@
 - [x] Derive elapsed/remaining time from a deadline or elapsed clock, not a decrementing one-second counter; reconcile after the page becomes visible again.
 - [x] Request a screen wake lock during an active workout when supported; release it while paused or finished.
 - [x] Persist preferences locally without accounts or backend services; provide a restore-classic-defaults action.
+- [ ] Support English and German throughout the interface, with a language switch labeled EN and DE. On the first visit, preselect the browser language; on later visits, use the locally saved language selection. Default to EN if the browser language is neither English nor German.
 - [x] Use accessible names, visible focus, sufficient contrast, and phase text/icons or other non-color cues; respect reduced-motion preferences.
 - [x] Explain browser limitations around audio, vibration, and keeping the display awake.
 - [x] Validate configuration, handle browser API failures, and add focused tests for transitions, pause/resume, reset, and completion.
