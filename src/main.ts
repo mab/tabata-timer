@@ -1,5 +1,11 @@
 import './style.css';
 import {
+  resolveInitialLanguage,
+  t,
+  type Language,
+  type TranslationKey,
+} from './i18n';
+import {
   DEFAULT_WORKOUT,
   TabataTimer,
   WORKOUT_LIMITS,
@@ -14,7 +20,10 @@ interface Preferences {
   soundEnabled: boolean;
   vibrationEnabled: boolean;
   wakeLockEnabled: boolean;
+  language: Language;
 }
+
+type NoticeKey = TranslationKey | '';
 
 const PREFERENCES_KEY = 'tabata-timer.preferences.v1';
 const DEFAULT_PREFERENCES: Preferences = {
@@ -22,6 +31,7 @@ const DEFAULT_PREFERENCES: Preferences = {
   soundEnabled: true,
   vibrationEnabled: false,
   wakeLockEnabled: true,
+  language: 'en',
 };
 
 const app = requiredElement<HTMLDivElement>('#app');
@@ -58,22 +68,34 @@ function requiredElement<T extends Element>(selector: string): T {
   return element;
 }
 
-function readPreferences(): { preferences: Preferences; notice: string } {
+function readPreferences(): { preferences: Preferences; notice: NoticeKey } {
   try {
     const stored = localStorage.getItem(PREFERENCES_KEY);
-    if (!stored) return { preferences: structuredClone(DEFAULT_PREFERENCES), notice: '' };
+    if (!stored) {
+      return {
+        preferences: {
+          ...structuredClone(DEFAULT_PREFERENCES),
+          language: resolveInitialLanguage(undefined, navigator.language),
+        },
+        notice: '',
+      };
+    }
 
     const value: unknown = JSON.parse(stored);
     if (typeof value !== 'object' || value === null) {
       return {
-        preferences: structuredClone(DEFAULT_PREFERENCES),
-        notice: 'Saved preferences were invalid. Classic settings have been restored.',
+        preferences: {
+          ...structuredClone(DEFAULT_PREFERENCES),
+          language: resolveInitialLanguage(undefined, navigator.language),
+        },
+        notice: 'notice.invalidPreferences',
       };
     }
 
     const saved = value as Record<string, unknown>;
     const workout = isWorkoutConfig(saved.workout) ? saved.workout : { ...DEFAULT_WORKOUT };
     const invalidWorkout = saved.workout !== undefined && !isWorkoutConfig(saved.workout);
+    const language = resolveInitialLanguage(saved.language, navigator.language);
 
     return {
       preferences: {
@@ -90,27 +112,78 @@ function readPreferences(): { preferences: Preferences; notice: string } {
           typeof saved.wakeLockEnabled === 'boolean'
             ? saved.wakeLockEnabled
             : DEFAULT_PREFERENCES.wakeLockEnabled,
+        language,
       },
-      notice: invalidWorkout ? 'Saved workout values were invalid. Classic timings have been restored.' : '',
+      notice: invalidWorkout ? 'notice.invalidWorkout' : '',
     };
   } catch {
     return {
-      preferences: structuredClone(DEFAULT_PREFERENCES),
-      notice: 'Local storage is unavailable. Settings will not persist on this device.',
+      preferences: {
+        ...structuredClone(DEFAULT_PREFERENCES),
+        language: resolveInitialLanguage(undefined, navigator.language),
+      },
+      notice: 'notice.storageUnavailable',
     };
   }
 }
 
 let preferences = readPreferences();
+let currentLanguage = preferences.preferences.language;
 let timer = new TabataTimer(preferences.preferences.workout);
 let snapshot = timer.snapshot(Date.now());
 let audioContext: AudioContext | null = null;
 let wakeLock: WakeLockSentinel | null = null;
 let ticker: number | undefined;
 let lastAnnouncementKey = '';
+let currentNotice: NoticeKey = '';
 
-function showNotice(message: string): void {
-  appNotice.textContent = message;
+const languageButtons = [
+  requiredElement<HTMLButtonElement>('#language-en'),
+  requiredElement<HTMLButtonElement>('#language-de'),
+];
+
+function applyLanguage(language: Language): void {
+  currentLanguage = language;
+  preferences.preferences.language = language;
+  document.documentElement.lang = language;
+
+  for (const element of document.querySelectorAll<HTMLElement>('[data-i18n]')) {
+    const key = element.dataset.i18n as TranslationKey;
+    element.textContent = t(language, key);
+  }
+  for (const element of document.querySelectorAll<HTMLElement>('[data-i18n-aria-label]')) {
+    const key = element.dataset.i18nAriaLabel as TranslationKey;
+    element.setAttribute('aria-label', t(language, key));
+  }
+
+  document.querySelector('.language-switch')?.setAttribute(
+    'aria-label',
+    t(language, 'language.label'),
+  );
+  for (const button of languageButtons) {
+    const active = button.dataset.language === language;
+    button.setAttribute('aria-pressed', String(active));
+  }
+
+  document.title = 'Tabata Timer';
+  const description = document.querySelector<HTMLMetaElement>('meta[name="description"]');
+  if (description) description.content = t(language, 'meta.description');
+  vibrationNote.textContent =
+    typeof navigator.vibrate === 'function'
+      ? t(language, 'alert.vibration.supported')
+      : t(language, 'alert.vibration.unsupported');
+  wakeLockNote.textContent =
+    'wakeLock' in navigator && window.isSecureContext
+      ? t(language, 'alert.wake.supported')
+      : t(language, 'alert.wake.unsupported');
+  lastAnnouncementKey = '';
+  renderCurrent(false);
+  showNotice(savePreferences() ? currentNotice : 'notice.preferenceSave');
+}
+
+function showNotice(key: NoticeKey): void {
+  currentNotice = key;
+  appNotice.textContent = key ? t(currentLanguage, key) : '';
 }
 
 function savePreferences(): boolean {
@@ -131,12 +204,12 @@ function formatTime(milliseconds: number): string {
 
 function phaseName(phase: WorkoutPhase): string {
   const names: Record<WorkoutPhase, string> = {
-    ready: 'Ready',
-    preparation: 'Preparation',
-    work: 'Work',
-    rest: 'Rest',
-    cooldown: 'Cooldown',
-    complete: 'Complete',
+    ready: t(currentLanguage, 'phase.ready'),
+    preparation: t(currentLanguage, 'phase.preparation'),
+    work: t(currentLanguage, 'phase.work'),
+    rest: t(currentLanguage, 'phase.rest'),
+    cooldown: t(currentLanguage, 'phase.cooldown'),
+    complete: t(currentLanguage, 'phase.complete'),
   };
   return names[phase];
 }
@@ -144,9 +217,19 @@ function phaseName(phase: WorkoutPhase): string {
 function updateAnnouncement(current: TimerSnapshot): void {
   const key = `${current.phase}:${current.round}:${current.status}`;
   if (key !== lastAnnouncementKey) {
-    const detail = `${phaseName(current.phase)}. Round ${current.round} of ${current.totalRounds}.`;
-    const status = current.status === 'paused' ? ' Paused.' : current.status === 'complete' ? ' Workout complete.' : '';
-    const announcement = `${detail}${status} Time remaining ${formatTime(current.remainingMs)}.`;
+    const detail = `${phaseName(current.phase)}. ${t(currentLanguage, 'announcement.round', {
+      round: current.round,
+      totalRounds: current.totalRounds,
+    })}.`;
+    const status =
+      current.status === 'paused'
+        ? ` ${t(currentLanguage, 'announcement.paused')}`
+        : current.status === 'complete'
+          ? ` ${t(currentLanguage, 'announcement.complete')}`
+          : '';
+    const announcement = `${detail}${status} ${t(currentLanguage, 'announcement.time', {
+      time: formatTime(current.remainingMs),
+    })}`;
     spokenStatus.textContent = announcement;
     lastAnnouncementKey = key;
   }
@@ -162,38 +245,40 @@ function render(current: TimerSnapshot): void {
   ring.style.setProperty('--timer-progress', `${phaseProgress * 100}%`);
   phaseLabel.textContent = phaseName(current.phase).toUpperCase();
   timeRemaining.textContent = formatTime(current.remainingMs);
-  roundCount.innerHTML = `ROUND ${String(current.round).padStart(2, '0')} <span>/</span> ${String(current.totalRounds).padStart(2, '0')}`;
+  roundCount.innerHTML = `${t(currentLanguage, 'round')} ${String(current.round).padStart(2, '0')} <span>/</span> ${String(current.totalRounds).padStart(2, '0')}`;
   timerStatus.textContent =
     current.status === 'running'
-      ? 'IN MOTION'
+      ? t(currentLanguage, 'status.motion')
       : current.status === 'idle'
-        ? 'READY'
-        : current.status.toUpperCase();
+        ? t(currentLanguage, 'status.ready')
+        : current.status === 'paused'
+          ? t(currentLanguage, 'status.paused')
+          : t(currentLanguage, 'status.complete');
   timerStatus.dataset.status = current.status;
 
   if (current.phase === 'ready') {
     const { workSeconds, restSeconds } = preferences.preferences.workout;
-    phaseCaption.innerHTML = `${workSeconds} SEC WORK <span>·</span> ${restSeconds} SEC REST`;
+    phaseCaption.innerHTML = `${t(currentLanguage, 'caption.ready.work', { work: workSeconds })} <span>·</span> ${t(currentLanguage, 'caption.ready.rest', { rest: restSeconds })}`;
   } else if (current.phase === 'preparation') {
-    phaseCaption.textContent = 'Get into position';
+    phaseCaption.textContent = t(currentLanguage, 'caption.preparation');
   } else if (current.phase === 'work') {
-    phaseCaption.textContent = 'Work interval';
+    phaseCaption.textContent = t(currentLanguage, 'caption.work');
   } else if (current.phase === 'rest') {
-    phaseCaption.textContent = 'Rest interval';
+    phaseCaption.textContent = t(currentLanguage, 'caption.rest');
   } else if (current.phase === 'cooldown') {
-    phaseCaption.textContent = 'Ease out';
+    phaseCaption.textContent = t(currentLanguage, 'caption.cooldown');
   } else {
-    phaseCaption.textContent = 'Session complete';
+    phaseCaption.textContent = t(currentLanguage, 'caption.complete');
   }
 
   primaryAction.textContent =
     current.status === 'running'
-      ? 'Pause workout'
+      ? t(currentLanguage, 'action.pause')
       : current.status === 'paused'
-        ? 'Resume workout'
+        ? t(currentLanguage, 'action.resume')
         : current.status === 'complete'
-          ? 'Start again'
-          : 'Start workout';
+          ? t(currentLanguage, 'action.startAgain')
+          : t(currentLanguage, 'action.start');
   resetAction.disabled = current.status === 'idle';
   settingsFieldset.disabled = current.status === 'running' || current.status === 'paused';
   classicDefaults.disabled = current.status === 'running' || current.status === 'paused';
@@ -239,14 +324,14 @@ async function enableAudio(): Promise<void> {
     if (!audioContext) {
       const Context = window.AudioContext;
       if (!Context) {
-        showNotice('Sound is not available in this browser.');
+        showNotice('notice.soundUnavailable');
         return;
       }
       audioContext = new Context();
     }
     if (audioContext.state === 'suspended') await audioContext.resume();
   } catch {
-    showNotice('Sound could not start. Check your browser audio settings.');
+    showNotice('notice.soundStart');
   }
 }
 
@@ -286,7 +371,7 @@ function vibrate(pattern: number | number[]): void {
   try {
     navigator.vibrate(pattern);
   } catch {
-    showNotice('Vibration is unavailable on this device.');
+    showNotice('notice.vibrationUnavailable');
   }
 }
 
@@ -315,7 +400,7 @@ async function requestWakeLock(): Promise<void> {
       if (wakeLock === currentLock) wakeLock = null;
     });
   } catch {
-    showNotice('The screen could not be kept awake. You may need to adjust your device display settings.');
+    showNotice('notice.wakeUnavailable');
   }
 }
 
@@ -326,7 +411,7 @@ async function releaseWakeLock(): Promise<void> {
   try {
     await currentLock.release();
   } catch {
-    showNotice('The screen wake lock could not be released by the browser.');
+    showNotice('notice.wakeRelease');
   }
 }
 
@@ -364,7 +449,7 @@ function updateWorkoutFromForm(): void {
         value > bounds.max;
       field.toggleAttribute('aria-invalid', invalid);
     }
-    showNotice('Use whole numbers within the limits shown for each setting.');
+    showNotice('notice.settingsValidation');
     return;
   }
 
@@ -373,7 +458,7 @@ function updateWorkoutFromForm(): void {
   showNotice(
     savePreferences()
       ? ''
-      : 'Settings are available for this session, but could not be saved on this device.',
+      : 'notice.settingsSession',
   );
   renderCurrent(false);
 }
@@ -384,8 +469,8 @@ function setClassicDefaults(): void {
   syncForm();
   showNotice(
     savePreferences()
-      ? 'Classic Tabata timings restored. Alert preferences were left unchanged.'
-      : 'Classic timings restored for this session, but could not be saved on this device.',
+      ? 'notice.classicRestored'
+      : 'notice.classicSession',
   );
   renderCurrent(false);
 }
@@ -417,7 +502,7 @@ async function handlePrimaryAction(): Promise<void> {
 
 function handleReset(): void {
   const inProgress = snapshot.status === 'running' || snapshot.status === 'paused';
-  if (inProgress && !window.confirm('Reset this workout and lose its current progress?')) return;
+  if (inProgress && !window.confirm(t(currentLanguage, 'confirm.reset'))) return;
 
   timer.reset();
   stopTicker();
@@ -430,6 +515,12 @@ function handleReset(): void {
 primaryAction.addEventListener('click', () => void handlePrimaryAction());
 resetAction.addEventListener('click', handleReset);
 classicDefaults.addEventListener('click', setClassicDefaults);
+for (const button of languageButtons) {
+  button.addEventListener('click', () => {
+    const language = button.dataset.language;
+    if (language === 'en' || language === 'de') applyLanguage(language);
+  });
+}
 
 for (const input of Object.values(workoutFields)) {
   input.addEventListener('change', updateWorkoutFromForm);
@@ -437,12 +528,12 @@ for (const input of Object.values(workoutFields)) {
 
 soundField.addEventListener('change', () => {
   preferences.preferences.soundEnabled = soundField.checked;
-  showNotice(savePreferences() ? '' : 'This preference could not be saved on this device.');
+  showNotice(savePreferences() ? '' : 'notice.preferenceSave');
 });
 
 vibrationField.addEventListener('change', () => {
   preferences.preferences.vibrationEnabled = vibrationField.checked;
-  showNotice(savePreferences() ? '' : 'This preference could not be saved on this device.');
+  showNotice(savePreferences() ? '' : 'notice.preferenceSave');
 });
 
 wakeLockField.addEventListener('change', () => {
@@ -453,7 +544,7 @@ wakeLockField.addEventListener('change', () => {
   } else {
     void releaseWakeLock();
   }
-  showNotice(saved ? '' : 'This preference could not be saved on this device.');
+  showNotice(saved ? '' : 'notice.preferenceSave');
 });
 
 settingsForm.addEventListener('submit', (event) => event.preventDefault());
@@ -461,21 +552,16 @@ settingsForm.addEventListener('submit', (event) => event.preventDefault());
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
   if (audioContext?.state === 'suspended' && preferences.preferences.soundEnabled) {
-    void audioContext.resume().catch(() => showNotice('Sound could not resume after returning to the app.'));
+    void audioContext.resume().catch(() =>
+      showNotice('notice.soundResume'),
+    );
   }
   renderCurrent();
   if (snapshot.status === 'running') void requestWakeLock();
 });
 
 syncForm();
-vibrationNote.textContent =
-  typeof navigator.vibrate === 'function'
-    ? 'A short pulse at phase changes'
-    : 'Not supported by this browser';
 vibrationField.disabled = typeof navigator.vibrate !== 'function';
-wakeLockNote.textContent =
-  'wakeLock' in navigator && window.isSecureContext
-    ? 'While a workout is running'
-    : 'Requires a supported secure browser';
+applyLanguage(currentLanguage);
 showNotice(preferences.notice);
 render(snapshot);

@@ -29,6 +29,8 @@ npm run build
 
 The build is written to `dist/` and can be served by any static host.
 
+The interface supports English and German. Use the **EN** / **DE** switch in the header; the first visit uses the browser language, unsupported languages fall back to English, and the selection is saved locally.
+
 ## GitHub Pages
 
 The included Actions workflow runs tests, builds the site, and deploys `dist/` on pushes to `main`. In the repository settings, choose **Pages → Build and deployment → GitHub Actions**. Vite uses relative asset paths so the app also works from a repository project URL. No backend is required.

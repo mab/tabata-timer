@@ -60,6 +60,42 @@ summary:focus-visible {
   border-bottom: 1px solid var(--line);
 }
 
+.topbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.language-switch {
+  display: inline-grid;
+  grid-template-columns: repeat(2, 36px);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.language-switch button {
+  min-height: 34px;
+  padding: 6px;
+  border: 0;
+  border-right: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.language-switch button:last-child {
+  border-right: 0;
+}
+
+.language-switch button[aria-pressed='true'] {
+  background: var(--ink);
+  color: #fff;
+}
+
 .wordmark {
   display: inline-flex;
   align-items: center;
