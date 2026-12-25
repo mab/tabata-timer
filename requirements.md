@@ -15,6 +15,8 @@
 - [x] Explain browser limitations around audio, vibration, and keeping the display awake.
 - [x] Validate configuration, handle browser API failures, and add focused tests for transitions, pause/resume, reset, and completion.
 - [x] Deploy as a static site on GitHub Pages, with documented build and deployment steps.
+- [x] Support English and German throughout the interface, with an accessible EN/DE language switch.
+- [x] Select the first-visit language from the browser, default to English for unsupported languages, and persist the selection locally.
 
 ## Assumptions to validate
 
