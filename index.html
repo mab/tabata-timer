@@ -120,13 +120,6 @@
                   </span>
                   <input class="switch" id="soundEnabled" name="soundEnabled" type="checkbox" />
                 </label>
-                <label class="switch-row" for="vibrationEnabled">
-                  <span class="switch-row__copy">
-                    <span class="switch-row__title" data-i18n="alert.vibration">Vibration</span>
-                    <span class="switch-row__hint" id="vibration-note">When supported by your browser</span>
-                  </span>
-                  <input class="switch" id="vibrationEnabled" name="vibrationEnabled" type="checkbox" />
-                </label>
                 <label class="switch-row" for="wakeLockEnabled">
                   <span class="switch-row__copy">
                     <span class="switch-row__title" data-i18n="alert.wake">Keep screen awake</span>
@@ -140,7 +133,7 @@
 
           <details class="browser-note">
             <summary data-i18n="browser.summary">Browser behavior</summary>
-            <p data-i18n="browser.text">Sound begins after you press Start. Vibration and screen wake are browser-dependent; wake lock needs a secure connection and can be released by your device. If the page is suspended, the timer catches up when you return, but missed background cues cannot be guaranteed.</p>
+            <p data-i18n="browser.text">Sound begins after you press Start. Screen wake is browser-dependent; wake lock needs a secure connection and can be released by your device. If the page is suspended, the timer catches up when you return, but missed background cues cannot be guaranteed.</p>
           </details>
         </section>
       </main>
