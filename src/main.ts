@@ -230,6 +230,10 @@ function render(current: TimerSnapshot): void {
       : 1;
 
   app.dataset.phase = current.phase;
+  app.classList.toggle(
+    'workout-active',
+    current.status === 'running' || current.status === 'paused',
+  );
   ring.style.setProperty('--timer-progress', `${phaseProgress * 100}%`);
   phaseLabel.textContent = phaseName(current.phase).toUpperCase();
   timeRemaining.textContent = formatTime(current.remainingMs);

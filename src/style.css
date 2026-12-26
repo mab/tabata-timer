@@ -604,6 +604,107 @@ h2 {
     gap: 8px;
     font-size: 8px;
   }
+
+  #app.workout-active {
+    min-height: 100vh;
+    min-height: 100svh;
+  }
+
+  #app.workout-active .settings,
+  #app.workout-active .footer-line {
+    display: none;
+  }
+
+  #app.workout-active .topbar__tag,
+  #app.workout-active .language-switch {
+    display: none;
+  }
+
+  #app.workout-active .workout-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    padding-block: 10px 16px;
+  }
+
+  #app.workout-active .workout {
+    flex: 1;
+    align-items: stretch;
+  }
+
+  #app.workout-active .timer-stage {
+    flex: 1;
+    justify-content: center;
+    padding-block: 0 16px;
+  }
+
+  #app.workout-active .timer-ring {
+    width: min(88vw, 62vh, 404px);
+    width: min(88vw, 62svh, 404px);
+  }
+
+  #app.workout-active .phase-label {
+    margin-bottom: 8px;
+    font-size: 15px;
+    letter-spacing: 0.08em;
+  }
+
+  #app.workout-active .time-display {
+    font-size: clamp(90px, 25vw, 132px);
+    letter-spacing: -0.055em;
+  }
+
+  #app.workout-active .time-unit {
+    margin-top: 11px;
+    font-size: 10px;
+  }
+
+  #app.workout-active .round-count {
+    margin-block: 20px 8px;
+    font-size: clamp(20px, 5.5vw, 25px);
+    font-weight: 700;
+    letter-spacing: 0.03em;
+  }
+
+  #app.workout-active .phase-caption {
+    font-size: 12px;
+  }
+
+  #app.workout-active .button {
+    min-height: 64px;
+    font-size: 17px;
+  }
+}
+
+@media (max-width: 740px) and (max-height: 760px) {
+  #app.workout-active .topbar {
+    min-height: 48px;
+  }
+
+  #app.workout-active .workout-layout {
+    padding-block: 2px 12px;
+  }
+
+  #app.workout-active .workout__heading {
+    margin-bottom: 6px;
+  }
+
+  #app.workout-active .timer-stage {
+    padding-bottom: 10px;
+  }
+
+  #app.workout-active .timer-ring {
+    width: min(80vw, 54vh, 350px);
+    width: min(80vw, 54svh, 350px);
+  }
+
+  #app.workout-active .round-count {
+    margin-block: 12px 5px;
+  }
+
+  #app.workout-active .button {
+    min-height: 54px;
+  }
 }
 
 @media (max-width: 370px) {
