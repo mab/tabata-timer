@@ -5,7 +5,7 @@
 
 ## Context
 
-Build a phone-first Tabata timer as a focused, accessible workout interface. It needs a small but meaningful state machine (preparation, work, rest, cooldown, complete), configurable settings, pause/resume/reset behavior, deadline-based timekeeping, focused transition tests, and progressive use of browser audio, vibration, and Screen Wake Lock APIs.
+Build a phone-first Tabata timer as a focused, accessible workout interface. It needs a small but meaningful state machine (preparation, work, rest, cooldown, complete), configurable settings, pause/resume/reset behavior, deadline-based timekeeping, focused transition tests, and progressive use of browser audio and Screen Wake Lock APIs.
 
 The app has no account, backend, or server-side needs. It must be hosted as a static site on GitHub Pages. The workspace is currently empty, so there is no existing framework, design system, or toolchain to extend.
 
@@ -41,7 +41,7 @@ Use a UI framework such as React or Vue, with or without TypeScript.
 
 **Advantages:** Component and state-management conventions can help when an application has multiple views, complex shared UI, or a larger team.
 
-**Tradeoffs:** This app has one primary workout view and a small state model. A framework would add dependencies, build configuration, and deployment complexity without solving timing, audio, vibration, or wake-lock limitations. No concrete framework benefit is currently required by the brief.
+**Tradeoffs:** This app has one primary workout view and a small state model. A framework would add dependencies, build configuration, and deployment complexity without solving timing, audio, or wake-lock limitations. No concrete framework benefit is currently required by the brief.
 
 ## Recommendation
 
@@ -55,5 +55,5 @@ The user approved this option. TypeScript's explicit workout/settings types and 
 - Use Vite's relative base (`./`) so project-site asset URLs work, and deploy the output with a GitHub Actions Pages workflow.
 - Run the build and focused logic tests locally with Node.js/npm; these are development prerequisites only, not production requirements.
 - TypeScript checks state and settings contracts at build time, while runtime validation remains necessary for user input, local storage, and browser APIs. Cover transitions, pause/resume, reset, and completion in tests.
-- Browser suspension may delay cues and JavaScript callbacks. Reconcile from elapsed time/deadline when the page becomes visible; do not promise background audio or vibration. Audio must be enabled from a user gesture, vibration is not supported in every browser (including iOS Safari), and Screen Wake Lock requires a supported secure context, may be denied/released, and is not guaranteed to keep a suspended page executing.
+- Browser suspension may delay cues and JavaScript callbacks. Reconcile from elapsed time/deadline when the page becomes visible; do not promise background audio. Audio must be enabled from a user gesture, and Screen Wake Lock requires a supported secure context, may be denied/released, and is not guaranteed to keep a suspended page executing.
 - Persist only settings locally. If browser storage or optional APIs fail, the core timer remains usable with an explanatory status message.

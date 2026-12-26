@@ -18,7 +18,6 @@ import {
 interface Preferences {
   workout: WorkoutConfig;
   soundEnabled: boolean;
-  vibrationEnabled: boolean;
   wakeLockEnabled: boolean;
   language: Language;
 }
@@ -29,7 +28,6 @@ const PREFERENCES_KEY = 'tabata-timer.preferences.v1';
 const DEFAULT_PREFERENCES: Preferences = {
   workout: { ...DEFAULT_WORKOUT },
   soundEnabled: true,
-  vibrationEnabled: false,
   wakeLockEnabled: true,
   language: 'en',
 };
@@ -48,7 +46,6 @@ const settingsFieldset = requiredElement<HTMLFieldSetElement>('#settings-fieldse
 const classicDefaults = requiredElement<HTMLButtonElement>('#classic-defaults');
 const appNotice = requiredElement<HTMLParagraphElement>('#app-notice');
 const spokenStatus = requiredElement<HTMLParagraphElement>('#spoken-status');
-const vibrationNote = requiredElement<HTMLSpanElement>('#vibration-note');
 const wakeLockNote = requiredElement<HTMLSpanElement>('#wake-lock-note');
 
 const workoutFields: Record<keyof WorkoutConfig, HTMLInputElement> = {
@@ -59,7 +56,6 @@ const workoutFields: Record<keyof WorkoutConfig, HTMLInputElement> = {
   cooldownSeconds: requiredElement<HTMLInputElement>('#cooldownSeconds'),
 };
 const soundField = requiredElement<HTMLInputElement>('#soundEnabled');
-const vibrationField = requiredElement<HTMLInputElement>('#vibrationEnabled');
 const wakeLockField = requiredElement<HTMLInputElement>('#wakeLockEnabled');
 
 function requiredElement<T extends Element>(selector: string): T {
@@ -104,10 +100,6 @@ function readPreferences(): { preferences: Preferences; notice: NoticeKey } {
           typeof saved.soundEnabled === 'boolean'
             ? saved.soundEnabled
             : DEFAULT_PREFERENCES.soundEnabled,
-        vibrationEnabled:
-          typeof saved.vibrationEnabled === 'boolean'
-            ? saved.vibrationEnabled
-            : DEFAULT_PREFERENCES.vibrationEnabled,
         wakeLockEnabled:
           typeof saved.wakeLockEnabled === 'boolean'
             ? saved.wakeLockEnabled
@@ -168,10 +160,6 @@ function applyLanguage(language: Language): void {
   document.title = 'Tabata Timer';
   const description = document.querySelector<HTMLMetaElement>('meta[name="description"]');
   if (description) description.content = t(language, 'meta.description');
-  vibrationNote.textContent =
-    typeof navigator.vibrate === 'function'
-      ? t(language, 'alert.vibration.supported')
-      : t(language, 'alert.vibration.unsupported');
   wakeLockNote.textContent =
     'wakeLock' in navigator && window.isSecureContext
       ? t(language, 'alert.wake.supported')
@@ -294,10 +282,8 @@ function renderCurrent(playCue = true): TimerSnapshot {
   if (playCue && phaseAdvanced && !document.hidden) {
     if (snapshot.phase === 'complete') {
       playCompletionCue();
-      vibrate([180, 90, 180]);
     } else if (snapshot.status === 'running') {
       playPhaseCue(snapshot.phase);
-      vibrate([90]);
     }
   }
 
@@ -366,15 +352,6 @@ function playCompletionCue(): void {
   playTone(1040, now + 0.48, 0.42, 0.15);
 }
 
-function vibrate(pattern: number | number[]): void {
-  if (!preferences.preferences.vibrationEnabled || typeof navigator.vibrate !== 'function') return;
-  try {
-    navigator.vibrate(pattern);
-  } catch {
-    showNotice('notice.vibrationUnavailable');
-  }
-}
-
 async function requestWakeLock(): Promise<void> {
   if (
     !preferences.preferences.wakeLockEnabled ||
@@ -421,7 +398,6 @@ function syncForm(): void {
     input.removeAttribute('aria-invalid');
   }
   soundField.checked = preferences.preferences.soundEnabled;
-  vibrationField.checked = preferences.preferences.vibrationEnabled;
   wakeLockField.checked = preferences.preferences.wakeLockEnabled;
 }
 
@@ -506,7 +482,6 @@ function handleReset(): void {
 
   timer.reset();
   stopTicker();
-  vibrate(0);
   void releaseWakeLock();
   showNotice('');
   renderCurrent(false);
@@ -528,11 +503,6 @@ for (const input of Object.values(workoutFields)) {
 
 soundField.addEventListener('change', () => {
   preferences.preferences.soundEnabled = soundField.checked;
-  showNotice(savePreferences() ? '' : 'notice.preferenceSave');
-});
-
-vibrationField.addEventListener('change', () => {
-  preferences.preferences.vibrationEnabled = vibrationField.checked;
   showNotice(savePreferences() ? '' : 'notice.preferenceSave');
 });
 
@@ -561,7 +531,6 @@ document.addEventListener('visibilitychange', () => {
 });
 
 syncForm();
-vibrationField.disabled = typeof navigator.vibrate !== 'function';
 applyLanguage(currentLanguage);
 showNotice(preferences.notice);
 render(snapshot);
